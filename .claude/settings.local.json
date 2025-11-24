@@ -3,7 +3,14 @@
     "allow": [
       "Bash(dir:*)",
       "Bash(findstr:*)",
-      "Bash(test:*)"
+      "Bash(test:*)",
+      "Bash(powershell -Command:*)",
+      "Bash(find:*)",
+      "Bash(sort:*)",
+      "Bash(git add:*)",
+      "Bash(git push:*)",
+      "Bash(git rev-list:*)",
+      "Bash(git cat-file:*)"
     ],
     "deny": [],
     "ask": []
