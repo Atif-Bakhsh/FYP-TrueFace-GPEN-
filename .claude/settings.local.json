@@ -10,7 +10,8 @@
       "Bash(git add:*)",
       "Bash(git push:*)",
       "Bash(git rev-list:*)",
-      "Bash(git cat-file:*)"
+      "Bash(git cat-file:*)",
+      "Bash(git commit -m \"$(cat <<''EOF''\nClean repository and add comprehensive documentation\n\n- Removed large files (GPEN.zip, output files) from git history\n- Updated .gitignore to exclude weights, archives, and output files\n- Added comprehensive README.md with:\n  - Installation instructions\n  - Model weights download links\n  - Usage examples for nose inpainting\n  - Troubleshooting guide\n  - Project structure documentation\n- Cleaned up unnecessary output directories\n\nReady for GitHub upload without size limit issues.\n\nGenerated with [Claude Code](https://claude.com/claude-code)\n\nCo-Authored-By: Claude <noreply@anthropic.com>\nEOF\n)\")"
     ],
     "deny": [],
     "ask": []

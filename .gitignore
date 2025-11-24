@@ -52,10 +52,23 @@ results/
 outs-*/
 outputs/
 output/
+**/nose-inpainting-results/
 
-# Data and examples (optional - uncomment if needed)
-# examples/
-# data/
+# Archives and compressed files
+*.zip
+*.tar.gz
+*.rar
+*.7z
+
+# Large image outputs
+*_COMP.jpg
+*_GPEN.jpg
+*_face*.jpg
+comparison_*.png
+
+# Example outputs (keep source examples, ignore generated results)
+GPEN/examples/outs-*/
+GPEN/examples/nose-inpainting-results/
 
 # Logs
 *.log
