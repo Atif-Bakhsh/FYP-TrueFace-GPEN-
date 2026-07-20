@@ -29,12 +29,10 @@ This project uses GPEN for nose inpainting - detecting and reconstructing nose r
 
 ### Python Dependencies
 
+Dependencies are declared in the root `requirements.txt`:
+
 ```bash
-torch>=1.8.0
-torchvision
-opencv-python
-numpy
-Pillow
+pip install -r requirements.txt
 ```
 
 ## Installation
@@ -49,13 +47,13 @@ cd FYP-TrueFace-GPEN-
 ### Step 2: Install Dependencies
 
 ```bash
-pip install -r GPEN/requirements.txt
+pip install -r requirements.txt
 ```
 
 Or manually install:
 
 ```bash
-pip install torch torchvision opencv-python numpy Pillow
+pip install "torch>=1.8.0" torchvision opencv-python numpy scikit-image scipy pillow tqdm matplotlib ninja
 ```
 
 ### Step 3: Download Model Weights
@@ -162,6 +160,10 @@ TrueFace/
 ├── simple_nose_inpaint.py         # Simple nose inpainting script (RECOMMENDED)
 ├── nose_inpainting.py             # Advanced nose inpainting with CLI
 ├── nose_inpainting_notebook.ipynb # Jupyter notebook version
+├── requirements.txt               # Root Python dependencies
+├── CONTRIBUTING.md                # Contribution and verification guide
+├── ROADMAP.md                     # Planned project improvements
+├── CHANGELOG.md                   # Release history
 ├── .gitignore                     # Git ignore configuration
 └── README.md                      # This file
 ```
@@ -265,6 +267,10 @@ For issues related to:
 - **This project:** Open an issue on GitHub
 - **Original GPEN:** Visit [yangxy/GPEN](https://github.com/yangxy/GPEN)
 
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup,
+testing, and pull request guidance, and [ROADMAP.md](ROADMAP.md) for planned
+work.
+
 ## Citation
 
 If you use this work, please cite the original GPEN paper:
@@ -280,5 +286,5 @@ If you use this work, please cite the original GPEN paper:
 
 ---
 
-**Last Updated:** November 2025
-**Version:** 1.0.0
+**Last Updated:** July 2026
+**Version:** 0.1.0
