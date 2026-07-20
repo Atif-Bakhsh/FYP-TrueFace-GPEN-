@@ -38,6 +38,7 @@ ENV/
 # IDE
 .vscode/
 .idea/
+.claude/settings.local.json
 *.swp
 *.swo
 *~
@@ -68,7 +69,6 @@ comparison_*.png
 
 # Example outputs (keep source examples, ignore generated results)
 GPEN/examples/outs-*/
-GPEN/examples/nose-inpainting-results/
 
 # Logs
 *.log
