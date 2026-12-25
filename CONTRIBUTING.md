@@ -21,11 +21,11 @@ check the project boundaries below before opening a pull request.
    pip install -r requirements.txt
    ```
 
-4. Download the four model files listed in the
+4. Download the three model files listed in the
    [README's model-weights section](README.md#model-weights-setup) and place
    them in `GPEN/weights/`.
 
-The weights total about 730 MB and are deliberately not stored in Git. The
+The weights total about 480 MB and are deliberately not stored in Git. The
 inpainting pipeline cannot run without them.
 
 ## Understand the project layout
@@ -90,7 +90,7 @@ Use the repository's
 [issue chooser](https://github.com/Atif-Bakhsh/FYP-TrueFace-GPEN-/issues/new/choose)
 and select **Bug report**. Include reproducible steps, the expected and actual
 behavior, your operating system, Python and PyTorch versions, and whether the
-run used CPU or CUDA. Also confirm that all four weight files are present in
+run used CPU or CUDA. Also confirm that all three weight files are present in
 `GPEN/weights/`; missing or misplaced weights are a common setup failure.
 
 ## Submit a pull request
