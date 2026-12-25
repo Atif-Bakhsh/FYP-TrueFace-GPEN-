@@ -12,7 +12,7 @@ This is a student demo. It has not been evaluated for medical use.
 - [Overview](#overview)
 - [Requirements](#requirements)
 - [Installation](#installation)
-- [Model Weights Setup](#model-weights-setup)
+- [Model weights](#step-3-download-model-weights)
 - [Usage](#usage)
 - [Project Structure](#project-structure)
 - [Troubleshooting](#troubleshooting)
