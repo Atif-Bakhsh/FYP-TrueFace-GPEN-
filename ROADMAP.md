@@ -6,13 +6,9 @@ Timing and scope may change as contributors validate the work.
 
 ## Near term
 
-- Modularize `simple_nose_inpaint.py` and `nose_inpainting.py` so they share
-  model initialization, nose-mask generation, inpainting, and output logic
-  instead of duplicating it.
-- Add a real test suite covering mask generation, model loading, and CPU
-  fallback behavior.
-- Add continuous integration for the checks that can run without downloading
-  the large model weights.
+- Share model initialization and output logic between `simple_nose_inpaint.py`
+  and `nose_inpainting.py`. Masking, blending and device selection already are.
+- Extend the tests to model loading, using small stand-in weights.
 
 ## Medium term
 

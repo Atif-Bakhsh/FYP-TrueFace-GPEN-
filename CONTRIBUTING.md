@@ -21,23 +21,24 @@ check the project boundaries below before opening a pull request.
    pip install -r requirements.txt
    ```
 
-4. Download the four model files listed in the
-   [README's model-weights section](README.md#model-weights-setup) and place
+4. Download the three model files listed in the
+   [README's model-weights section](README.md#step-3-download-model-weights) and place
    them in `GPEN/weights/`.
 
-The weights total about 730 MB and are deliberately not stored in Git. The
+The weights total about 480 MB and are deliberately not stored in Git. The
 inpainting pipeline cannot run without them.
 
 ## Understand the project layout
 
-The TrueFace-specific implementation is concentrated in three files:
+The TrueFace-specific implementation is concentrated in these files:
 
 - `simple_nose_inpaint.py` provides the fixed-input quick-start workflow.
 - `nose_inpainting.py` provides face detection, alignment, inpainting, and a
   command-line interface.
+- `trueface_utils.py` holds the mask, blending, device and weight-file helpers
+  that both scripts use.
 - `nose_inpainting_notebook.ipynb` presents the workflow interactively.
 
-The two Python scripts contain 434 lines in total at the time of this release.
 Changes to TrueFace's nose masking or user-facing workflow generally belong in
 these files.
 
@@ -51,10 +52,15 @@ comparison difficult. The vendored tree is not pristine:
 
 ## Test a change
 
-There is no automated test suite yet. Be explicit about what you verified in
-your pull request.
+Run the tests, which need no model weights. CI runs the same ones:
 
-For an end-to-end check, run:
+```bash
+pip install pytest
+python -m pytest tests
+```
+
+They do not run the models, so be explicit about what else you verified in your
+pull request. For an end-to-end check with the weights in place, run:
 
 ```bash
 python simple_nose_inpaint.py
@@ -90,7 +96,7 @@ Use the repository's
 [issue chooser](https://github.com/Atif-Bakhsh/FYP-TrueFace-GPEN-/issues/new/choose)
 and select **Bug report**. Include reproducible steps, the expected and actual
 behavior, your operating system, Python and PyTorch versions, and whether the
-run used CPU or CUDA. Also confirm that all four weight files are present in
+run used CPU or CUDA. Also confirm that all three weight files are present in
 `GPEN/weights/`; missing or misplaced weights are a common setup failure.
 
 ## Submit a pull request

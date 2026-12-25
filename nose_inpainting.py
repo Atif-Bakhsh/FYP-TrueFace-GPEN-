@@ -6,12 +6,17 @@ import os
 import sys
 import cv2
 import numpy as np
-from PIL import Image, ImageDraw
 import torch
+
+from trueface_utils import blend, fill_mask, missing_weights, nose_mask_from_classes, resolve_device
+
+# Remember where the command was run: GPEN needs its own working directory
+START_DIR = os.getcwd()
 
 # Change to GPEN directory and setup paths
 gpen_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'GPEN')
 os.chdir(gpen_dir)
+sys.path.insert(0, gpen_dir)
 
 # Import the path initializer
 import __init_paths
@@ -66,33 +71,9 @@ class NoseInpainting:
         print(f"Nose Inpainting initialized with model: {model}")
         print(f"Device: {device}")
 
-    def create_nose_mask(self, img, dilate_kernel_size=15):
+    def create_nose_mask(self, img):
         """
-        Create a mask for the nose region using face parsing
-
-        Args:
-            img: Input face image (BGR format)
-            dilate_kernel_size: Kernel size for dilation to expand nose mask
-
-        Returns:
-            mask: Binary mask where nose region is white (255)
-        """
-        # Parse the face to get segmentation
-        parsed = self.faceparser.process(img)[0]
-
-        # Create nose mask (class 2 is nose in the face parser)
-        # According to face_parsing.py:
-        # 0: 'background' 1: 'skin' 2: 'nose'
-        nose_mask = np.zeros_like(parsed, dtype=np.uint8)
-        nose_mask[parsed == 255] = 255  # The parser maps nose to 255 based on MASK_COLORMAP
-
-        # Actually, let's extract the nose directly from the prediction
-        # We need to get the raw prediction and extract class 2 (nose)
-        return nose_mask
-
-    def create_nose_mask_from_tensor(self, img):
-        """
-        Create nose mask by directly accessing the face parser's raw output
+        Create a nose mask from the face parser's class map
         """
         # Resize and convert to tensor
         img_resized = cv2.resize(img, (512, 512))
@@ -107,34 +88,7 @@ class NoseInpainting:
             # Get argmax to get class indices
             mask = pred_mask.argmax(dim=1).squeeze().cpu().numpy()
 
-        # Extract nose region (class 2)
-        nose_mask = np.zeros_like(mask, dtype=np.uint8)
-        nose_mask[mask == 2] = 255
-
-        # Dilate the mask slightly to ensure we cover the whole nose
-        kernel = np.ones((15, 15), np.uint8)
-        nose_mask = cv2.dilate(nose_mask, kernel, iterations=2)
-
-        # Resize back to original size
-        nose_mask = cv2.resize(nose_mask, (img.shape[1], img.shape[0]))
-
-        return nose_mask
-
-    def apply_mask_to_image(self, img, mask, color=(255, 255, 255)):
-        """
-        Apply mask to image by filling the masked region with a color
-
-        Args:
-            img: Input image (BGR)
-            mask: Binary mask
-            color: Color to fill (default white)
-
-        Returns:
-            Masked image
-        """
-        result = img.copy()
-        result[mask > 0] = color
-        return result
+        return nose_mask_from_classes(mask, (img.shape[1], img.shape[0]))
 
     def inpaint_nose(self, img_path, output_path=None, aligned=False, visualize=True):
         """
@@ -163,10 +117,10 @@ class NoseInpainting:
 
             # Create nose mask
             print("Creating nose mask...")
-            nose_mask = self.create_nose_mask_from_tensor(img)
+            nose_mask = self.create_nose_mask(img)
 
             # Apply mask to create input with white nose
-            masked_img = self.apply_mask_to_image(img, nose_mask)
+            masked_img = fill_mask(img, nose_mask)
 
             # Resize to model input size
             masked_img_resized = cv2.resize(masked_img, (self.in_size, self.in_size))
@@ -200,10 +154,10 @@ class NoseInpainting:
 
             # Create nose mask on aligned face
             print("Creating nose mask...")
-            nose_mask = self.create_nose_mask_from_tensor(aligned_face)
+            nose_mask = self.create_nose_mask(aligned_face)
 
             # Apply mask
-            masked_face = self.apply_mask_to_image(aligned_face, nose_mask)
+            masked_face = fill_mask(aligned_face, nose_mask)
 
             # Inpaint
             print("Running GPEN inpainting...")
@@ -218,8 +172,7 @@ class NoseInpainting:
                 cv2.resize(nose_mask, (self.in_size, self.in_size)),
                 tfm_inv, (width, height), flags=3
             )
-            mask_full = mask_full[:, :, np.newaxis] / 255.0
-            result = (result * mask_full + img * (1 - mask_full)).astype(np.uint8)
+            result = blend(img, result, mask_full)
 
         # Save results
         if output_path is None:
@@ -265,38 +218,41 @@ def main():
     parser.add_argument('--output', type=str, default=None, help='Output image path')
     parser.add_argument('--model', type=str, default='GPEN-Inpainting-1024', help='GPEN model name')
     parser.add_argument('--size', type=int, default=1024, help='Model input size')
-    parser.add_argument('--device', type=str, default='cuda', help='Device: cuda or cpu')
+    parser.add_argument('--device', type=str, default='auto', choices=['auto', 'cuda', 'cpu'],
+                        help='Device to use, falls back to the CPU without CUDA')
     parser.add_argument('--aligned', action='store_true', help='Input is already aligned face')
     parser.add_argument('--no-viz', action='store_true', help='Disable visualization')
 
     args = parser.parse_args()
 
-    # Check if input file exists
-    if not os.path.exists(args.input):
-        print(f"Error: Input file not found: {args.input}")
-        return
+    # Relative paths are relative to where the command was run, not to GPEN/
+    input_path = os.path.join(START_DIR, args.input)
+    output_path = os.path.join(START_DIR, args.output) if args.output else None
+    if not os.path.isfile(input_path):
+        sys.exit(f"Error: Input file not found: {input_path}")
+
+    missing = missing_weights('weights', (args.model, 'ParseNet-latest', 'RetinaFace-R50'))
+    if missing:
+        sys.exit('Missing model weights in GPEN/weights: ' + ', '.join(missing) + '. See the README.')
 
     # Initialize nose inpainting
     nose_inpainter = NoseInpainting(
         base_dir='./',
         in_size=args.size,
         model=args.model,
-        device=args.device
+        device=resolve_device(args.device)
     )
 
-    # Process image
     try:
-        result = nose_inpainter.inpaint_nose(
-            args.input,
-            output_path=args.output,
+        nose_inpainter.inpaint_nose(
+            input_path,
+            output_path=output_path,
             aligned=args.aligned,
             visualize=not args.no_viz
         )
-        print("Nose inpainting completed successfully!")
-    except Exception as e:
-        print(f"Error during inpainting: {e}")
-        import traceback
-        traceback.print_exc()
+    except ValueError as e:
+        sys.exit(f"Error: {e}")
+    print("Nose inpainting completed successfully!")
 
 
 if __name__ == '__main__':

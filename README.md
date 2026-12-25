@@ -1,12 +1,18 @@
-# TrueFace - GPEN Nose Inpainting
+# TrueFace: nose reconstruction with GPEN
 
-A face inpainting project using GPEN (GAN Prior Embedded Network) specifically configured for nose reconstruction and facial enhancement.
+[![Checks](https://github.com/Atif-Bakhsh/FYP-TrueFace-GPEN-/actions/workflows/ci.yml/badge.svg)](https://github.com/Atif-Bakhsh/FYP-TrueFace-GPEN-/actions/workflows/ci.yml)
+
+Final-year project. TrueFace finds the nose in a face photo, masks it, and rebuilds it with a pretrained inpainting model.
+
+**What is ours and what is not.** The `GPEN/` folder is a copy of [yangxy/GPEN](https://github.com/yangxy/GPEN), and the models are the pretrained ones its authors published. No model was trained here. TrueFace adds the nose detection and masking steps, the command-line tool, the notebook, and the tests: `nose_inpainting.py`, `simple_nose_inpaint.py`, `trueface_utils.py`, `nose_inpainting_notebook.ipynb` and `tests/`.
+
+This is a student demo. It has not been evaluated for medical use.
 
 ## Table of Contents
 - [Overview](#overview)
 - [Requirements](#requirements)
 - [Installation](#installation)
-- [Model Weights Setup](#model-weights-setup)
+- [Model weights](#step-3-download-model-weights)
 - [Usage](#usage)
 - [Project Structure](#project-structure)
 - [Troubleshooting](#troubleshooting)
@@ -14,11 +20,14 @@ A face inpainting project using GPEN (GAN Prior Embedded Network) specifically c
 
 ## Overview
 
-This project uses GPEN for nose inpainting - detecting and reconstructing nose regions in face images. The system:
-1. Detects faces using RetinaFace
+The full pipeline in `nose_inpainting.py`:
+1. Detects and aligns the face using RetinaFace
 2. Parses facial features to identify the nose region
 3. Masks out the nose area
-4. Uses GPEN to inpaint/reconstruct the nose region
+4. Uses GPEN to reconstruct the nose region
+5. Blends only the rebuilt nose back into the original photo
+
+`simple_nose_inpaint.py` skips steps 1 and 5 and runs on an example portrait.
 
 ## Requirements
 
@@ -58,22 +67,21 @@ pip install "torch>=1.8.0" torchvision opencv-python numpy scikit-image scipy pi
 
 ### Step 3: Download Model Weights
 
-**IMPORTANT:** Model weights are NOT included in the repository due to size constraints (>100MB each).
+The weights are not in this repository. Download three files, about 480 MB, from the links published by the GPEN authors:
 
-Download the following model files and place them in `GPEN/weights/`:
-
-| Model File | Size | Purpose | Download Link |
-|------------|------|---------|---------------|
-| `GPEN-Inpainting-1024.pth` | 272 MB | Nose inpainting | [Google Drive](https://drive.google.com/file/d/1eDS4AUxR_jCRXL54ViOvr1VH_E-FdlvK/view?usp=sharing) |
-| `GPEN-BFR-512.pth` | 271 MB | Face enhancement | [Google Drive](https://drive.google.com/file/d/1g3BREbODY3OHgNr7eWZXOaPMr40LSeQu/view?usp=sharing) |
-| `ParseNet-latest.pth` | 82 MB | Face parsing (nose detection) | [Google Drive](https://drive.google.com/file/d/1b0T6Xk9y_L4qOGPVQBLmkR6F9vLaLFaF/view?usp=sharing) |
-| `RetinaFace-R50.pth` | 105 MB | Face detection | [Google Drive](https://drive.google.com/file/d/1LRdKZqj4pBPL7XvhVDd1T6_1jd1cFO9v/view?usp=sharing) |
-
-**Alternative:** You can download from the original GPEN repository:
 ```bash
-# Visit: https://github.com/yangxy/GPEN
-# Follow their instructions to download weights
+mkdir -p GPEN/weights && cd GPEN/weights
+for f in GPEN-Inpainting-1024 ParseNet-latest RetinaFace-R50; do
+  curl -fLO "https://public-vigen-video.oss-cn-shanghai.aliyuncs.com/robin/models/$f.pth"
+done
+cd ../..
 ```
+
+| Model file | Size | Purpose |
+|------------|------|---------|
+| `GPEN-Inpainting-1024.pth` | 285 MB | Nose inpainting |
+| `ParseNet-latest.pth` | 85 MB | Face parsing (nose detection) |
+| `RetinaFace-R50.pth` | 109 MB | Face detection |
 
 **Directory structure after setup:**
 ```
@@ -81,7 +89,6 @@ TrueFace/
 ├── GPEN/
 │   ├── weights/
 │   │   ├── GPEN-Inpainting-1024.pth
-│   │   ├── GPEN-BFR-512.pth
 │   │   ├── ParseNet-latest.pth
 │   │   └── RetinaFace-R50.pth
 │   └── ...
@@ -106,7 +113,7 @@ This will:
 
 **To use your own image:**
 1. Edit `simple_nose_inpaint.py`
-2. Change line 23: `IMAGE_PATH = 'examples/ffhq-10/YOUR_IMAGE.png'`
+2. Change `IMAGE_PATH = 'examples/ffhq-10/YOUR_IMAGE.png'`
 3. Run the script
 
 ### Advanced: Custom Nose Inpainting
@@ -114,22 +121,21 @@ This will:
 For more control, use the `nose_inpainting.py` script:
 
 ```bash
-cd GPEN
-python ../nose_inpainting.py --input path/to/image.jpg --output path/to/output.png
+python nose_inpainting.py --input path/to/image.jpg --output path/to/output.png
 ```
 
 **Options:**
 - `--input`: Input image path (required)
 - `--output`: Output path (optional, auto-generated if not specified)
 - `--model`: Model name (default: `GPEN-Inpainting-1024`)
-- `--size`: Model input size (default: 1024)
-- `--device`: Device to use (`cuda` or `cpu`, default: `cuda`)
+- `--size`: Model input size. Keep the default of 1024 for `GPEN-Inpainting-1024`
+- `--device`: `auto`, `cuda` or `cpu` (default: `auto`). Without CUDA it falls back to the CPU
 - `--aligned`: Use this flag if your input is already an aligned face
 - `--no-viz`: Disable visualization/comparison output
 
 **Example:**
 ```bash
-python nose_inpainting.py --input examples/ffhq-10/00010.png --size 1024 --device cuda
+python nose_inpainting.py --input GPEN/examples/ffhq-10/00000.png --output result.png
 ```
 
 ### Batch Processing
@@ -157,8 +163,10 @@ TrueFace/
 │   ├── face_model/                # GPEN models
 │   ├── demo.py                    # General purpose demo
 │   └── ...
-├── simple_nose_inpaint.py         # Simple nose inpainting script (RECOMMENDED)
-├── nose_inpainting.py             # Advanced nose inpainting with CLI
+├── simple_nose_inpaint.py         # Quick start on one example image
+├── nose_inpainting.py             # Command-line tool: detect, align, mask, inpaint, blend
+├── trueface_utils.py              # Shared mask, blending and device helpers
+├── tests/                         # Tests that need no model weights
 ├── nose_inpainting_notebook.ipynb # Jupyter notebook version
 ├── requirements.txt               # Root Python dependencies
 ├── CONTRIBUTING.md                # Contribution and verification guide
@@ -170,7 +178,7 @@ TrueFace/
 
 ## Output Files
 
-When you run nose inpainting, the following files are generated in the output directory:
+`simple_nose_inpaint.py` writes these files to `GPEN/examples/nose-inpainting-results/`:
 
 1. `01_original.png` - Original input image
 2. `02_nose_mask.png` - Detected nose mask
@@ -185,17 +193,9 @@ When you run nose inpainting, the following files are generated in the output di
 
 #### 1. "No module named 'face_parse'"
 
-**Solution:** Make sure you're running from the correct directory:
-```bash
-# For simple_nose_inpaint.py
-python simple_nose_inpaint.py  # Run from TrueFace root
+**Solution:** Keep the scripts in the repository root, next to the `GPEN/` folder. They can be run from any directory.
 
-# For nose_inpainting.py
-cd GPEN
-python ../nose_inpainting.py --input examples/ffhq-10/00010.png
-```
-
-#### 2. "Could not load model weights"
+#### 2. "Missing model weights"
 
 **Solution:**
 - Verify weights are downloaded to `GPEN/weights/`
@@ -206,7 +206,6 @@ python ../nose_inpainting.py --input examples/ffhq-10/00010.png
 
 **Solution:**
 - Use CPU instead: add `--device cpu` to your command
-- Reduce model size: use `--size 512` instead of 1024
 - Close other GPU-intensive applications
 
 #### 4. "No face detected"
@@ -220,16 +219,25 @@ python ../nose_inpainting.py --input examples/ffhq-10/00010.png
 #### 5. "FileNotFoundError: image path"
 
 **Solution:**
-- Use absolute paths or ensure you're in the correct directory
-- For `simple_nose_inpaint.py`, paths are relative to GPEN folder
+- For `nose_inpainting.py`, relative paths start from the folder you run it in
+- For `simple_nose_inpaint.py`, `IMAGE_PATH` is relative to the GPEN folder
 - Check that the image file exists
 
 ### Performance Tips
 
-1. **GPU Usage:** Always use `--use_cuda` or `--device cuda` for faster processing
+1. **GPU usage:** a CUDA GPU is used automatically when there is one. `demo.py` needs `--use_cuda`
 2. **Batch Processing:** Process multiple images at once for efficiency
 3. **Image Size:** Larger images (1024x1024) give better quality but are slower
-4. **CPU Fallback:** If no GPU, the code automatically falls back to CPU
+4. **CPU fallback:** without CUDA the scripts use the CPU
+
+## Tests
+
+```bash
+pip install pytest
+python -m pytest tests
+```
+
+The tests cover the mask, blending, device and weight-file logic. They do not measure reconstruction quality.
 
 ## Hardware Requirements
 
@@ -259,7 +267,7 @@ This project is based on:
 
 ## License
 
-Please refer to the original GPEN repository for licensing information.
+GPEN is published for academic and non-commercial use only (© Alibaba, 2021). Because TrueFace includes GPEN, the same limit applies to this repository.
 
 ## Support
 
@@ -286,5 +294,4 @@ If you use this work, please cite the original GPEN paper:
 
 ---
 
-**Last Updated:** July 2026
-**Version:** 0.1.0
+**Last Updated:** December 2026
