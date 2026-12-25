@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 '''
-Simple Nose Inpainting Script
-Run this from the Abdullah directory
+Simple nose inpainting on one example image.
+Usage: python simple_nose_inpaint.py
 '''
 import os
 import sys
@@ -9,9 +9,11 @@ import cv2
 import numpy as np
 import torch
 
-# Change to GPEN directory
-os.chdir('GPEN')
-sys.path.insert(0, '.')
+from trueface_utils import fill_mask, missing_weights, nose_mask_from_classes, resolve_device
+
+# GPEN loads its files relative to its own directory
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'GPEN'))
+sys.path.insert(0, os.getcwd())
 
 # Import GPEN modules
 import __init_paths
@@ -24,10 +26,14 @@ def main():
     OUTPUT_DIR = 'examples/nose-inpainting-results'
     MODEL_NAME = 'GPEN-Inpainting-1024'
     MODEL_SIZE = 1024
-    DEVICE = 'cuda' if torch.cuda.is_available() else 'cpu'
+    DEVICE = resolve_device()
 
     print(f"Using device: {DEVICE}")
     print(f"Processing image: {IMAGE_PATH}")
+
+    missing = missing_weights('weights', (MODEL_NAME, 'ParseNet-latest'))
+    if missing:
+        sys.exit('Missing model weights in GPEN/weights: ' + ', '.join(missing) + '. See the README.')
 
     # Create output directory
     os.makedirs(OUTPUT_DIR, exist_ok=True)
@@ -51,8 +57,7 @@ def main():
     print(f"[3/6] Loading image...")
     img = cv2.imread(IMAGE_PATH, cv2.IMREAD_COLOR)
     if img is None:
-        print(f"Error: Could not load image from {IMAGE_PATH}")
-        return
+        sys.exit(f"Error: Could not load image from {IMAGE_PATH}")
 
     print(f"    Image shape: {img.shape}")
 
@@ -72,23 +77,13 @@ def main():
         pred_mask, _ = face_parser.faceparse(img_tensor)
         parsed_mask = pred_mask.argmax(dim=1).squeeze().cpu().numpy()
 
-    # Create nose mask (class 2 is nose)
-    nose_mask = np.zeros_like(parsed_mask, dtype=np.uint8)
-    nose_mask[parsed_mask == 2] = 255
-
-    # Dilate mask to ensure full coverage
-    kernel = np.ones((15, 15), np.uint8)
-    nose_mask = cv2.dilate(nose_mask, kernel, iterations=2)
-
-    # Resize mask to model input size
-    nose_mask_resized = cv2.resize(nose_mask, (MODEL_SIZE, MODEL_SIZE))
+    nose_mask_resized = nose_mask_from_classes(parsed_mask, (MODEL_SIZE, MODEL_SIZE))
 
     print(f"    Nose pixels detected: {np.sum(nose_mask_resized > 0)}")
 
     # Create masked image (white out the nose)
     print("[5/6] Creating masked image...")
-    masked_img = img_resized.copy()
-    masked_img[nose_mask_resized > 0] = [255, 255, 255]  # White
+    masked_img = fill_mask(img_resized, nose_mask_resized)
 
     # Run GPEN inpainting
     print("[6/6] Running GPEN inpainting to reconstruct nose...")
